@@ -1,113 +1,109 @@
-# 📧 Classificador Inteligente de E-mails — AutoU
+# 📧 Classificador de E-mails com IA – AutoU
 
-## 📌 Visão Geral
+Este projeto foi desenvolvido como parte de um desafio técnico para a **AutoU**.  
+O objetivo é automatizar a leitura e classificação de e-mails, separando mensagens que exigem ação daquelas que não exigem, além de sugerir respostas automáticas.
 
-Este projeto apresenta uma **aplicação web para classificação automática de e-mails**, desenvolvida como solução para empresas que lidam com **alto volume de comunicações diárias**, especialmente no setor financeiro.
+A aplicação busca reduzir o tempo gasto com a triagem manual de e-mails em ambientes corporativos que lidam com alto volume diário de mensagens.
 
-A aplicação utiliza **Inteligência Artificial e Processamento de Linguagem Natural (NLP)** para:
+---
+
+## 🎯 Objetivo
 
 - Classificar e-mails como **Produtivos** ou **Improdutivos**
-- Sugerir **respostas automáticas adequadas**
-- Automatizar tarefas repetitivas, **otimizando o tempo da equipe operacional**
-
-O contexto e a proposta da solução estão alinhados com a missão da **AutoU**, focada em automação inteligente de processos.
+- Sugerir automaticamente uma resposta adequada para cada tipo de e-mail
+- Disponibilizar a solução através de uma interface web simples e intuitiva
 
 ---
 
-## 🎯 Objetivo do Projeto
+## 📂 Categorias de Classificação
 
-Automatizar a leitura e triagem de e-mails corporativos, reduzindo esforço manual e permitindo que a equipe foque apenas em mensagens que realmente exigem ação humana.
+### 📌 Produtivo
+E-mails que exigem alguma ação ou resposta, como:
+- Solicitações de suporte
+- Dúvidas sobre sistemas
+- Relato de erros técnicos
+- Acompanhamento de chamados
 
-### Categorias de Classificação
-
-- **Produtivo**  
-  E-mails que exigem ação, resposta ou acompanhamento  
-  _Ex.: solicitações de suporte, problemas técnicos, dúvidas operacionais_
-
-- **Improdutivo**  
-  E-mails que não demandam ação imediata  
-  _Ex.: agradecimentos, mensagens institucionais, felicitações_
-
----
-
-## 🧠 Arquitetura da Solução
-
-### Interface Web
-- Desenvolvida com **Streamlit**
-- Upload de arquivos `.txt` e `.pdf`
-- Inserção manual de texto
-- Exibição clara da classificação, resposta automática e métricas
-
-### Backend e Inteligência Artificial
-- Implementado em **Python**
-- Pipeline completo de **NLP + Machine Learning**
-- Modelo local, rápido e sem custo de API externa
+### 📌 Improdutivo
+E-mails que não exigem ação imediata, como:
+- Mensagens de agradecimento
+- Felicitações
+- Comunicados gerais
+- Informações institucionais
 
 ---
 
-## 🔍 Pipeline de Processamento de Texto (NLP)
+## ⚙️ Tecnologias Utilizadas
 
-1. **Normalização**
-   - Conversão para lowercase
-   - Remoção de caracteres especiais
-
-2. **Remoção de Stopwords**
-   - Utilizando lista em português do NLTK
-
-3. **Stemming**
-   - Aplicado com `RSLPStemmer` (português)
-
-4. **Vetorização**
-   - TF-IDF com unigramas e bigramas
+- **Python**
+- **Streamlit** – interface web
+- **NLTK** – pré-processamento de texto
+- **Scikit-learn** – TF-IDF e Naive Bayes
+- **PyPDF** – leitura de arquivos PDF
+- **Render** – hospedagem da aplicação
 
 ---
 
-## 🤖 Modelo de Inteligência Artificial
+## 🧠 Como funciona a solução
 
-- **TF-IDF Vectorizer**
-- **Naive Bayes Multinomial**
-- Treinado com exemplos representativos de:
-  - E-mails produtivos
-  - E-mails improdutivos
-
-### Justificativa Técnica
-
-Este modelo foi escolhido por apresentar:
-- Excelente desempenho para classificação de texto
-- Baixa latência
-- Execução totalmente local
-- Facilidade de manutenção
-- Zero custo com APIs externas
-
-> 🔎 **Observação Importante:**  
-> Apesar de não utilizar uma API externa de LLM (como OpenAI), o projeto **atende ao requisito de uso de IA**, aplicando técnicas consolidadas de **Machine Learning e NLP**.  
-> A arquitetura foi pensada para permitir fácil integração futura com APIs de IA generativa, caso desejado.
+1. O usuário insere o texto do e-mail manualmente ou faz upload de um arquivo `.txt` ou `.pdf`.
+2. O texto passa por um pré-processamento utilizando técnicas de NLP:
+   - Remoção de stopwords
+   - Limpeza de caracteres especiais
+   - Stemming das palavras
+3. O conteúdo é transformado em vetores utilizando **TF-IDF**.
+4. Um modelo **Naive Bayes** realiza a classificação do e-mail.
+5. O sistema sugere automaticamente uma resposta baseada no resultado.
+6. A interface exibe a classificação, a confiança do modelo e palavras-chave relevantes.
 
 ---
 
-## 🧩 Funcionalidades Implementadas
+## 🌐 Aplicação Online
 
-- ✅ Upload de arquivos `.txt` e `.pdf`
-- ✅ Inserção manual de texto
-- ✅ Classificação automática (Produtivo / Improdutivo)
-- ✅ Geração de resposta automática
-- ✅ Exibição de confiança do modelo
-- ✅ Explicabilidade com palavras-chave relevantes
-- ✅ Interface limpa, moderna e responsiva
+A aplicação está hospedada em um ambiente gratuito no **Render** e pode ser acessada pelo link abaixo:
 
----
+🔗 **LINK DA APLICAÇÃO:**  
+(https://projetoautou.onrender.com)
 
-## 🖥️ Interface da Aplicação
-
-- Design corporativo
-- Dark mode
-- Feedback visual claro para o usuário
-- Identidade visual alinhada ao contexto da AutoU
+> Observação: em ambientes gratuitos, a aplicação pode levar alguns segundos para iniciar caso esteja off.
 
 ---
 
-## 🚀 Como Executar o Projeto Localmente
+## ▶️ Executar o projeto localmente
 
+```
+git clone https://github.com/igaaot/ProjetoAutoU.git
+cd ProjetoAutoU
+pip install -r requirements.txt
+streamlit run app.py
+```
 
+---
 
+## 📁 Estrutura do Projeto
 
+ProjetoAutoU/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+├── logo.png
+├── utils.py
+└── .gitignore
+
+---
+
+## 🎥 Vídeo Demonstrativo
+
+Foi gravado um vídeo de **3 a 5 minutos** apresentando a solução, demonstrando o funcionamento da aplicação e explicando as decisões técnicas adotadas durante o desenvolvimento.
+
+🔗 **LINK DO VÍDEO:**  
+(cole aqui o link do YouTube)
+
+---
+
+## 📝 Considerações Finais
+
+O projeto atende aos requisitos propostos no desafio, com foco em simplicidade, clareza e usabilidade.
+
+A solução pode ser facilmente expandida no futuro para novas funcionalidades, melhorias no modelo de classificação ou integração com outras ferramentas.
