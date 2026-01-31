@@ -1,119 +1,89 @@
 import streamlit as st
 import re
 
-# =========================
 # NLP
-# =========================
 import nltk
 from nltk.corpus import stopwords
 from nltk.stem import RSLPStemmer
 
-nltk.download("stopwords")
-nltk.download("rslp")
-
-# =========================
 # PDF
-# =========================
 from pypdf import PdfReader
 
-# =========================
 # ML
-# =========================
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 
-# =========================
-# CONFIG STREAMLIT
-# =========================
+# Configuração da página
+# -------------------------------------------------
 st.set_page_config(
     page_title="Classificador de E-mails | AutoU",
     layout="wide"
 )
 
-# =========================
-# NLP SETUP
-# =========================
-stop_words = set(stopwords.words("portuguese"))
+# Setup NLTK (evita erros em ambientes limpos)
+# ------------------------------------
+try:
+    stop_words = set(stopwords.words("portuguese"))
+except LookupError:
+    nltk.download("stopwords")
+    nltk.download("rslp")
+    stop_words = set(stopwords.words("portuguese"))
+
 stemmer = RSLPStemmer()
 
-def preprocessar(texto):
+
+# Funções de texto
+# ------------------------------------
+def tratar_texto(texto: str) -> str:
     texto = texto.lower()
     texto = re.sub(r"[^a-záéíóúàâêôãõç\s]", " ", texto)
-    tokens = texto.split()
-    tokens = [
-        stemmer.stem(t)
-        for t in tokens
-        if t not in stop_words and len(t) > 2
-    ]
-    return " ".join(tokens)
+    palavras = texto.split()
 
-# =========================
-# MODELO
-# =========================
+    palavras = [
+        stemmer.stem(p)
+        for p in palavras
+        if p not in stop_words and len(p) > 2
+    ]
+
+    return " ".join(palavras)
+
+
+# Modelo (treinado e simples)
+# ----------------------------------
 @st.cache_resource
 def carregar_modelo():
-
     textos_produtivos = [
-        "preciso de ajuda com erro no sistema",
-        "status da minha solicitação",
+        "erro no sistema",
+        "não consigo acessar a plataforma",
         "problema no pagamento",
-        "pedido de suporte técnico",
-        "erro ao acessar a plataforma",
-        "dúvida sobre atualização do sistema",
-        "meu acesso está bloqueado",
-        "não consigo enviar o formulário",
+        "me ajuda com login",
         "sistema fora do ar",
-        "instabilidade na aplicação",
-        "solicito verificação do chamado",
-        "quando meu problema será resolvido",
-        "necessito suporte urgente",
-        "erro ao realizar login",
-        "falha no processamento",
+        "instabilidade hoje",
+        "preciso de suporte",
+        "meu acesso foi bloqueado",
+        "erro ao enviar formulário",
+        "dúvida sobre funcionamento",
+        "chamado sem resposta",
+        "falha no upload",
         "problema técnico recorrente",
-        "solicitação de ajuste no cadastro",
-        "pedido de correção de dados",
-        "necessário retorno sobre ticket",
-        "chamado aberto sem resposta",
-        "reclamação sobre funcionalidade",
-        "erro crítico identificado",
-        "falha na integração",
-        "não recebi retorno do suporte",
-        "problema ao gerar relatório",
-        "dúvida sobre funcionalidade",
-        "erro no upload de arquivo",
-        "problema operacional",
-        "solicitação de suporte"
+        "não consigo gerar relatório",
     ]
 
     textos_improdutivos = [
         "bom dia",
-        "boa tarde equipe",
-        "boa noite a todos",
-        "parabéns pelo excelente trabalho",
+        "boa tarde",
+        "boa noite",
+        "obrigado pela ajuda",
+        "parabéns pelo trabalho",
         "feliz natal",
         "feliz ano novo",
-        "agradeço pela atenção",
-        "muito obrigado",
-        "mensagem automática",
-        "email de confirmação",
-        "aviso informativo",
-        "apenas para conhecimento",
-        "mensagem institucional",
+        "mensagem informativa",
         "comunicado geral",
-        "newsletter mensal",
-        "email de boas vindas",
+        "newsletter",
+        "email automático",
+        "apenas para conhecimento",
         "feedback positivo",
         "elogio à equipe",
-        "mensagem de cortesia",
-        "cumprimentos",
-        "saudações",
-        "informação sem ação",
-        "mensagem genérica",
-        "comunicado interno",
-        "aviso de feriado",
-        "boas festas",
-        "email promocional",
-        "mensagem informativa"
     ]
 
     textos = textos_produtivos + textos_improdutivos
@@ -122,14 +92,14 @@ def carregar_modelo():
         ["Improdutivo"] * len(textos_improdutivos)
     )
 
-    textos_proc = [preprocessar(t) for t in textos]
+    textos_processados = [tratar_texto(t) for t in textos]
 
     vectorizer = TfidfVectorizer(
         ngram_range=(1, 2),
         min_df=1
     )
 
-    X = vectorizer.fit_transform(textos_proc)
+    X = vectorizer.fit_transform(textos_processados)
 
     modelo = MultinomialNB()
     modelo.fit(X, labels)
@@ -138,104 +108,119 @@ def carregar_modelo():
 
 vectorizer, modelo = carregar_modelo()
 
+
+# Classificação
+# ----------------------------
 def classificar_email(texto):
-    texto_proc = preprocessar(texto)
+    texto_proc = tratar_texto(texto)
     X = vectorizer.transform([texto_proc])
+
     categoria = modelo.predict(X)[0]
-    confianca = max(modelo.predict_proba(X)[0])
+    confianca = modelo.predict_proba(X)[0].max()
+
     return categoria, confianca
 
-# =========================
-# PALAVRAS-CHAVE
-# =========================
-def palavras_relevantes(texto, top=5):
-    texto_proc = preprocessar(texto)
-    X = vectorizer.transform([texto_proc])
-    feature_names = vectorizer.get_feature_names_out()
-    valores = X.toarray()[0]
-    indices = valores.argsort()[-top:][::-1]
-    return [feature_names[i] for i in indices if valores[i] > 0]
 
-# =========================
-# RESPOSTA AUTOMÁTICA
-# =========================
-def resposta(categoria):
+# Palavras-chave relevantes
+# ------------------------------
+def extrair_palavras_chave(texto, top=5):
+    texto_proc = tratar_texto(texto)
+    X = vectorizer.transform([texto_proc])
+
+    nomes = vectorizer.get_feature_names_out()
+    valores = X.toarray()[0]
+
+    indices = valores.argsort()[-top:][::-1]
+    return [nomes[i] for i in indices if valores[i] > 0]
+
+# Resposta sugerida
+# ------------------------------------
+def gerar_resposta(categoria):
     if categoria == "Produtivo":
         return (
             "Olá,\n\n"
-            "Recebemos sua solicitação e ela foi encaminhada para a equipe responsável. "
-            "Em breve retornaremos com um posicionamento.\n\n"
-            "Atenciosamente,\nEquipe AutoU"
+            "Recebemos sua mensagem e ela já foi encaminhada para análise. "
+            "Assim que possível, retornamos com uma resposta.\n\n"
+            "Equipe AutoU"
         )
+
     return (
         "Olá,\n\n"
-        "Agradecemos o contato. Esta mensagem não requer ação no momento.\n\n"
-        "Atenciosamente,\nEquipe AutoU"
+        "Agradecemos o contato. No momento, esta mensagem não exige nenhuma ação.\n\n"
+        "Equipe AutoU"
     )
 
-# =========================
-# PDF
-# =========================
+
+# Leitura de PDF
+# ----------------------------------
 def ler_pdf(arquivo):
     reader = PdfReader(arquivo)
     texto = ""
-    for p in reader.pages:
-        texto += p.extract_text() or ""
+
+    for pagina in reader.pages:
+        texto += pagina.extract_text() or ""
+
     return texto.strip()
 
-# =========================
-# HEADER
-# =========================
+
+# Header
+# -----------------------------------
 col_logo, col_title = st.columns([1, 8])
 
 with col_logo:
-    st.image("logo.png", width=130)
+    st.image("logo.png", width=120)
 
 with col_title:
-    st.title("📧 Classificador Inteligente de E-mails")
-    st.caption("Automação de leitura, classificação e resposta — AutoU")
+    st.title("📧 Classificador de E-mails")
+    st.caption("Leitura, classificação e sugestão de resposta — AutoU")
 
 st.divider()
 
-# =========================
-# UI
-# =========================
+# Interface
+# ------------------------------------
 modo = st.radio(
-    "Entrada do e-mail",
+    "Forma de entrada do e-mail",
     ["Texto manual", "Upload (.txt ou .pdf)"]
 )
 
-texto = ""
+texto_email = ""
 
 if modo == "Texto manual":
-    texto = st.text_area("Cole o conteúdo do e-mail", height=220)
+    texto_email = st.text_area(
+        "Cole o conteúdo do e-mail abaixo",
+        height=220
+    )
 else:
-    arq = st.file_uploader("Envie o arquivo", type=["txt", "pdf"])
-    if arq:
-        if arq.name.endswith(".pdf"):
-            texto = ler_pdf(arq)
-        else:
-            texto = arq.read().decode("utf-8")
-        st.success("Arquivo carregado com sucesso")
+    arquivo = st.file_uploader(
+        "Envie um arquivo",
+        type=["txt", "pdf"]
+    )
 
-# =========================
-# PROCESSAMENTO
-# =========================
-if st.button("⚡ Classificar"):
-    if not texto.strip():
-        st.warning("Insira um texto válido.")
+    if arquivo:
+        if arquivo.name.endswith(".pdf"):
+            texto_email = ler_pdf(arquivo)
+        else:
+            texto_email = arquivo.read().decode("utf-8")
+
+        st.success("Arquivo carregado com sucesso.")
+
+# Ação
+# --------------------------------------
+if st.button("⚡ Classificar e-mail"):
+    if not texto_email.strip():
+        st.warning("Insira um texto válido para análise.")
     else:
-        categoria, conf = classificar_email(texto)
-        keywords = palavras_relevantes(texto)
+        categoria, confianca = classificar_email(texto_email)
+        palavras = extrair_palavras_chave(texto_email)
 
         if categoria == "Produtivo":
             st.success(f"📌 Categoria: {categoria}")
         else:
             st.info(f"📌 Categoria: {categoria}")
 
-        st.subheader("💬 Resposta Automática")
-        st.write(resposta(categoria))
+        st.subheader("💬 Resposta sugerida")
+        st.write(gerar_resposta(categoria))
 
-        st.subheader("📊 Detalhes")
-        st.write(f"**Confiança do modelo:** {conf:.2%}")
-        st.write("🔎 **Palavras-chave:**", ", ".join(keywords))
+        st.subheader("📊 Detalhes da análise")
+        st.write(f"**Confiança do modelo:** {confianca:.2%}")
+        st.write("**Palavras-chave:**", ", ".join(palavras))
